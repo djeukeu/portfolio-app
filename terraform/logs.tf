@@ -31,9 +31,15 @@ resource "aws_s3_bucket_lifecycle_configuration" "s3_alb_logs_lifecycle" {
   rule {
     id     = "expire-old-logs"
     status = "Enabled"
+
     filter {}
+
     expiration {
       days = 90
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
     }
   }
 
@@ -47,6 +53,8 @@ resource "aws_cloudwatch_log_group" "ecs_log_group" {
 }
 
 resource "aws_cloudwatch_log_group" "ecs_container_insights" {
+  # checkov:skip=CKV_AWS_338:Only used for logging, only 14 days retention is needed
+  # checkov:skip=CKV_AWS_158:KMS is not needed for logging; no sensitive data is stored in these logs.
   name              = "/aws/ecs/containerinsights/${var.app_name}-cluster/performance"
   retention_in_days = 14
 }
