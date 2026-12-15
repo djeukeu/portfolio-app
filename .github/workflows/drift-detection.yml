@@ -56,48 +56,43 @@ jobs:
         id: drift
         run: |
           set +e
-          terraform plan -refresh-only -input=false -out=tfplan -lock=false
+          terraform plan -detailed-exitcode -lock=false -out=tfplan
           plan_exit_code=$?
           set -e
           echo "code=$plan_exit_code" >> "$GITHUB_OUTPUT"
-          if [ "$plan_exit_code" -eq 0 ]; then
-            drift_count=$(terraform show -json tfplan | jq '(.resource_drift // []) | length')
-            echo "drift_count=$drift_count" >> "$GITHUB_OUTPUT"
-          fi
       - name: Summarize drift
-        if: steps.drift.outputs.code == '0'
+        if: steps.drift.outputs.code == '0' || steps.drift.outputs.code == '2'
         env:
-          DRIFT_COUNT: ${{ steps.drift.outputs.drift_count }}
+          PLAN_EXIT_CODE: ${{ steps.drift.outputs.code }}
         run: |
-          if [ "$DRIFT_COUNT" -eq 0 ]; then
+          if [ "$PLAN_EXIT_CODE" -eq 0 ]; then
             echo "## No drift detected" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "## Drift detected" >> "$GITHUB_STEP_SUMMARY"
-            echo "Resources with detected drift:" >> "$GITHUB_STEP_SUMMARY"
             terraform show -json tfplan | jq -r '
-              [.resource_drift[]?.address] |
+              [.resource_changes[]? | select(.change.actions != ["no-op"]) | .address] |
               if length == 0 then
-                "- Terraform reported drift, but did not list resource addresses."
+                "Terraform reported changes, but did not list resource addresses."
               else
-                .[] | "- `\(.)`"
+                "Resources with detected changes:\n" +
+                (map("- `\(.)`") | join("\n"))
               end
             ' >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Evaluate drift result
         env:
           PLAN_EXIT_CODE: ${{ steps.drift.outputs.code }}
-          DRIFT_COUNT: ${{ steps.drift.outputs.drift_count }}
         run: |
           case "$PLAN_EXIT_CODE" in
             0)
-              if [ "$DRIFT_COUNT" -gt 0 ]; then
-                echo "Drift detected in $DRIFT_COUNT resource(s)"
-                exit 1
-              fi
               echo "No drift detected"
               ;;
             1)
               echo "Terraform plan failed"
+              exit 1
+              ;;
+            2)
+              echo "Drift detected: Terraform plan contains changes"
               exit 1
               ;;
             *)
