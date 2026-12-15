@@ -1,13 +1,13 @@
 name: Infrastructure Cost Analysis CI
 run-name: ${{ github.actor }} triggered the Infrastructure Cost Analysis CI workflow
 
-on: 
-    pull_request:
-        branches:
-            - develop
-            - master
-        paths:
-            - 'terraform/**'
+on:
+  pull_request:
+    branches:
+      - develop
+      - master
+    paths:
+      - 'terraform/**'
 
 jobs:
   cost_analysis:
