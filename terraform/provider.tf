@@ -11,6 +11,7 @@ terraform {
     bucket       = "djeukeu-terraform-state"
     region       = "us-east-2"
     use_lockfile = true
+    key          = "portfolio-app/terraform.tfstate"
   }
 }
 

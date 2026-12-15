@@ -1,5 +1,3 @@
-data "aws_caller_identity" "current" {}
-
 resource "aws_ecr_repository" "ecr_repo" {
   # checkov:skip=CKV_AWS_136:The repository uses ECR-managed encryption; a customer-managed KMS key is not configured.
   name                 = "${var.app_name}-repo"
@@ -18,6 +16,8 @@ resource "aws_ecs_cluster" "ecs_cluster" {
     name  = "containerInsights"
     value = "enhanced"
   }
+
+  depends_on = [aws_cloudwatch_log_group.ecs_container_insights]
 }
 
 resource "aws_ecs_task_definition" "ecs_service_task_def" {
@@ -31,11 +31,11 @@ resource "aws_ecs_task_definition" "ecs_service_task_def" {
 
   container_definitions = jsonencode([
     {
-      name                   = var.app_name
-      image                  = var.container_image
-      cpu                    = 256
-      memory                 = 512
-      essential              = true
+      name      = var.app_name
+      image     = var.container_image
+      cpu       = 256
+      memory    = 512
+      essential = true
       portMappings = [
         {
           containerPort = 80
@@ -47,7 +47,7 @@ resource "aws_ecs_task_definition" "ecs_service_task_def" {
         options = {
           "awslogs-group"         = aws_cloudwatch_log_group.ecs_log_group.name
           "awslogs-region"        = var.aws_region
-          "awslogs-stream-prefix" = "ecs"
+          "awslogs-stream-prefix" = "app"
         }
       }
     },
@@ -57,7 +57,6 @@ resource "aws_ecs_task_definition" "ecs_service_task_def" {
     cpu_architecture        = "X86_64"
     operating_system_family = "LINUX"
   }
-
 }
 
 resource "aws_ecs_service" "ecs_service" {

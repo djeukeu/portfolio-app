@@ -127,19 +127,19 @@ resource "aws_lb" "ecs_alb" {
   subnets            = values(aws_subnet.public_subnet)[*].id
 
   access_logs {
-    bucket  = aws_s3_bucket.s3.id
+    bucket  = aws_s3_bucket.s3_alb_logs.id
     prefix  = "alb-access-logs"
     enabled = true
   }
 
   connection_logs {
-    bucket  = aws_s3_bucket.s3.id
+    bucket  = aws_s3_bucket.s3_alb_logs.id
     prefix  = "alb-connection-logs"
     enabled = true
   }
 
   health_check_logs {
-    bucket  = aws_s3_bucket.s3.id
+    bucket  = aws_s3_bucket.s3_alb_logs.id
     prefix  = "alb-healthcheck-logs"
     enabled = true
   }
