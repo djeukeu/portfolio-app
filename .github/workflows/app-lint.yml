@@ -1,0 +1,26 @@
+name: App Lint CI
+run-name: ${{ github.actor }} triggered the App Lint CI
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - master
+
+jobs:
+  app-lint:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Setup Nodejs
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'yarn'
+      - name: Lint
+        run: |
+          yarn 
+          yarn lint
